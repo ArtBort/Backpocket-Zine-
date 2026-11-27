@@ -3,7 +3,7 @@
     "gallery-title": "Featured Artists",
     "brand": "self published pocket gallery zine.",
     "nav-copy": "Get your copy",
-    "nav-artists": "Be in the zine",
+    "nav-artists": "submit your work",
     "hero-eyebrow": "WHAT'S IN YOUR",
     "hero-name": "BAcKpocket",
     "hero-tag": "this Month",
@@ -49,7 +49,16 @@
     "what-fact-1": "Self published",
     "what-fact-2": "Free to read",
     "what-fact-3": "pocket sized art gallery",
-    "thanks-paypal": "Contribute with PayPal"
+    "thanks-paypal": "Contribute with PayPal",
+    "nav-read": "Read the zine",
+    "read-eyebrow": "For subscribers",
+    "read-title": "Read the zine.",
+    "read-text": "Every month subscribers get a code by email. Type it here to open that issue. Old codes keep working.",
+    "read-code-label": "Your zine code",
+    "read-button": "Open the zine",
+    "read-other": "Use another code",
+    "read-prev": "← Back",
+    "read-next": "Next →"
   },
   "colors": {
     "paper": "#272627",
