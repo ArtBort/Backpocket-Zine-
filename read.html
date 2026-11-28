@@ -163,6 +163,23 @@
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
     nav a[aria-current="page"] { font-weight: 700; border-bottom: 2px solid var(--tomato); }
     #read { border-top: 0; }
+    .reader-nav { flex-wrap: wrap; }
+    .reader-nav-end { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+    .print-hint { margin: 10px 0 0; color: var(--muted); opacity: .75; font-size: calc(.75rem * var(--fs, 1) * var(--bs, 1)); text-align: right; }
+    #print-zine { display: none; }
+  </style>
+  <style id="zine-print-css" media="not all">
+    /* Mini zine print: only switched on (media="print") while the Print button is printing */
+    @page { size: A4 landscape; margin: 5mm; }
+    html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+    body { opacity: 1 !important; }
+    body > :not(#print-zine) { display: none !important; }
+    #print-zine { display: block !important; }
+    .zine-sheet { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr); width: 287mm; height: 199mm; overflow: hidden; break-inside: avoid; page-break-inside: avoid; }
+    .zine-sheet + .zine-sheet { break-before: page; page-break-before: always; }
+    .zine-panel { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; overflow: hidden; outline: .1mm dashed #ddd; }
+    .zine-panel.flip { transform: rotate(180deg); }
+    .zine-panel img { display: block; width: 100%; height: 100%; object-fit: contain; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   </style>
 </head>
 <body>
@@ -198,8 +215,9 @@
 <div class="reader-nav">
 <button class="button alt" data-admin-key="read-prev" id="reader-prev" type="button">← Back</button>
 <span aria-live="polite" class="reader-count" id="reader-count"></span>
-<button class="button" data-admin-key="read-next" id="reader-next" type="button">Next →</button>
+<span class="reader-nav-end"><button class="button alt" data-admin-key="read-print" id="reader-print" type="button">Print</button><button class="button" data-admin-key="read-next" id="reader-next" type="button">Next →</button></span>
 </div>
+<p class="print-hint" data-admin-key="read-print-hint">Print on A4, fold and cut to make your own zine.</p>
 </div>
 </section>
 </main>
@@ -326,6 +344,54 @@
         if (e.key === 'ArrowLeft') show(at - 1);
         if (e.key === 'ArrowRight') show(at + 1);
       });
+      // Print: lays the issue out as a one-sheet, one-cut 8-page mini zine on A4 landscape.
+      // Top row (upside down) pages 5 4 3 2, bottom row 6 7 8 1. More than 8 pages = more sheets.
+      const printBtn = document.getElementById('reader-print');
+      const printCss = document.getElementById('zine-print-css');
+      const SLOTS = [[5, true], [4, true], [3, true], [2, true], [6, false], [7, false], [8, false], [1, false]];
+      const loadPage = (el, id) => new Promise((done) => {
+        el.addEventListener('load', done);
+        el.addEventListener('error', () => {
+          if (el.dataset.backup) { done(); return; }
+          el.dataset.backup = '1';
+          el.src = pageUrl(id, true);
+        });
+        el.src = pageUrl(id);
+      });
+      printBtn.addEventListener('click', async () => {
+        if (!pages.length || printBtn.disabled) return;
+        let box = document.getElementById('print-zine');
+        if (!box) { box = document.createElement('div'); box.id = 'print-zine'; box.setAttribute('aria-hidden', 'true'); document.body.appendChild(box); }
+        box.textContent = '';
+        const waits = [];
+        for (let s = 0; s < pages.length; s += 8) {
+          const sheet = document.createElement('div');
+          sheet.className = 'zine-sheet';
+          SLOTS.forEach(([n, flip]) => {
+            const cell = document.createElement('div');
+            cell.className = 'zine-panel' + (flip ? ' flip' : '');
+            const id = pages[s + n - 1];
+            if (id) {
+              const pic = document.createElement('img');
+              pic.alt = '';
+              waits.push(loadPage(pic, id));
+              cell.appendChild(pic);
+            }
+            sheet.appendChild(cell);
+          });
+          box.appendChild(sheet);
+        }
+        const label = printBtn.textContent;
+        printBtn.disabled = true;
+        printBtn.textContent = 'Preparing…';
+        await Promise.race([Promise.all(waits), new Promise((r) => setTimeout(r, 20000))]);
+        printBtn.disabled = false;
+        printBtn.textContent = label;
+        printCss.media = 'print';
+        window.print();
+      });
+      window.addEventListener('afterprint', () => { printCss.media = 'not all'; });
+
       let touchX = null;
       stage.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
       stage.addEventListener('touchend', (e) => {
