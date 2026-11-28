@@ -179,6 +179,9 @@
     .zine-sheet + .zine-sheet { break-before: page; page-break-before: always; }
     .zine-panel { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; overflow: hidden; outline: .1mm dashed #ddd; }
     .zine-panel.flip { transform: rotate(180deg); }
+    html.zine-preview body { padding: 8px 0; background: #cfc8b8 !important; }
+    html.zine-preview .zine-sheet { margin: 0 auto 12px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+    html.zine-preview .zine-sheet + .zine-sheet { break-before: auto; }
     .zine-panel img { display: block; width: 100%; height: 100%; object-fit: contain; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   </style>
 </head>
@@ -278,7 +281,8 @@
       let at = 0;
 
       // Drive image links: the thumbnail address first, the other one if that fails
-      const pageUrl = (id, backup) => backup
+      // (the admin preview passes ready-made image addresses instead of Drive ids)
+      const pageUrl = (id, backup) => /^(blob:|data:|https?:)/.test(id) ? id : backup
         ? 'https://lh3.googleusercontent.com/d/' + id + '=w2000'
         : 'https://drive.google.com/thumbnail?id=' + id + '&sz=w2000';
 
@@ -358,8 +362,7 @@
         });
         el.src = pageUrl(id);
       });
-      printBtn.addEventListener('click', async () => {
-        if (!pages.length || printBtn.disabled) return;
+      const buildPrint = () => {
         let box = document.getElementById('print-zine');
         if (!box) { box = document.createElement('div'); box.id = 'print-zine'; box.setAttribute('aria-hidden', 'true'); document.body.appendChild(box); }
         box.textContent = '';
@@ -381,15 +384,38 @@
           });
           box.appendChild(sheet);
         }
+        return Promise.race([Promise.all(waits), new Promise((r) => setTimeout(r, 20000))]);
+      };
+      printBtn.addEventListener('click', async () => {
+        if (!pages.length || printBtn.disabled) return;
         const label = printBtn.textContent;
         printBtn.disabled = true;
         printBtn.textContent = 'Preparing…';
-        await Promise.race([Promise.all(waits), new Promise((r) => setTimeout(r, 20000))]);
+        await buildPrint();
         printBtn.disabled = false;
         printBtn.textContent = label;
         printCss.media = 'print';
         window.print();
       });
+      // Admin preview (admin/ "Zine issues"): shows unpublished pages in the reader or as the print sheet
+      window.bpPreview = (name, list, mode) => {
+        pages = (Array.isArray(list) ? list : []).map(String);
+        title.textContent = String(name || '');
+        intro.hidden = true;
+        reader.hidden = false;
+        show(0);
+        if (mode === 'print') {
+          document.documentElement.classList.add('zine-preview');
+          printCss.media = 'all';
+          const done = buildPrint();
+          const box = document.getElementById('print-zine');
+          const fit = () => { box.style.zoom = ''; const w = box.firstChild ? box.firstChild.offsetWidth : 0; if (w) box.style.zoom = String(Math.min(1, (innerWidth - 16) / w)); };
+          fit();
+          addEventListener('resize', fit);
+          return done;
+        }
+        return Promise.resolve();
+      };
       window.addEventListener('afterprint', () => { printCss.media = 'not all'; });
 
       let touchX = null;

@@ -60,6 +60,31 @@
     .colors input[type=color] { width:52px; height:40px; padding:2px; cursor:pointer; flex:none; }
     code { background:#fffdf8; padding:1px 5px; border:1px solid var(--line); }
     [hidden] { display:none !important; }
+    .iss-table { width:100%; border-collapse:collapse; margin:10px 0 14px; font-size:.92rem; }
+    .iss-table th, .iss-table td { padding:8px 6px; text-align:left; border-bottom:1px solid var(--line); vertical-align:middle; }
+    .iss-table td:last-child { white-space:nowrap; text-align:right; }
+    .iss-table code { font-size:.85rem; }
+    .iss-form { margin-top:16px; padding:18px; background:#fffdf8; border:1px solid var(--ink); }
+    .iss-form input:not([type=checkbox]) { background:var(--paper); }
+    .coderow { display:grid; grid-template-columns:1fr auto; gap:8px; align-items:center; }
+    .drop { display:block; margin:6px 0 14px; padding:26px 16px; text-align:center; border:2px dashed var(--ink); background:var(--paper); font-weight:400; font-size:.95rem; cursor:pointer; }
+    .drop.over { background:rgba(230,189,69,.35); }
+    .pages { display:grid; grid-template-columns:repeat(auto-fill,minmax(128px,1fr)); gap:12px; margin-bottom:14px; }
+    .pg { position:relative; display:grid; gap:5px; padding:6px; background:var(--paper); border:1px solid var(--line); cursor:grab; }
+    .pg.cover { border:2px solid var(--tomato); }
+    .pg.dragging { opacity:.35; }
+    .pg.target { outline:3px solid #2a6fdb; }
+    .pg img { display:block; width:100%; aspect-ratio:.707; object-fit:contain; background:#ddd; pointer-events:none; }
+    .pg-head { display:flex; justify-content:space-between; align-items:center; gap:4px; font-weight:700; font-size:.85rem; }
+    .badge { padding:1px 6px; color:#fff; background:var(--tomato); font-size:.68rem; letter-spacing:.04em; text-transform:uppercase; }
+    .pg-name { overflow:hidden; color:var(--muted); font-size:.7rem; white-space:nowrap; text-overflow:ellipsis; }
+    .pg-tools { display:flex; gap:4px; }
+    .pg-tools button { flex:1; min-height:30px; padding:2px 4px; }
+    #iss-dlg { width:min(1200px,96vw); height:92vh; max-width:none; max-height:none; padding:0; border:2px solid var(--ink); background:var(--paper); }
+    #iss-dlg::backdrop { background:rgba(25,43,37,.6); }
+    #iss-dlg[open] { display:flex; flex-direction:column; }
+    .dlg-top { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 12px; border-bottom:1px solid var(--ink); }
+    #iss-frame { flex:1; width:100%; height:auto; min-height:0; }
     @media (max-width:640px) { .sizes { grid-template-columns:1fr; } .social-row { grid-template-columns:1fr; } .row { grid-template-columns:1fr; } .card { grid-template-columns:1fr; } .card img { width:100%; height:200px; } }
   </style>
 </head>
@@ -181,7 +206,63 @@
       <label>Search description <textarea id="meta-description" rows="3" maxlength="300"></textarea></label>
     </section>
   </div>
+
+  <section id="issues">
+    <h2>Zine issues</h2>
+    <p class="muted">Issues are saved in your Google Sheet (the Issues tab) and their pages in Google Drive, through your Google Apps Script, just like when you add them by hand. They are <strong>not</strong> put in the public GitHub repository, so codes and pages stay private. Old codes keep working. The newest issue (bottom of the list) is the one the monthly email sends.</p>
+    <div id="iss-lock">
+      <label>Admin password <input id="iss-pass" type="password" autocomplete="off"></label>
+      <label class="check"><input type="checkbox" id="iss-remember"> <span>Remember the password on this device</span></label>
+      <button type="button" id="iss-open">Open zine issues</button>
+      <details class="muted" style="margin-top:12px">
+        <summary>First time? Set the admin password</summary>
+        <ol style="margin:8px 0 0 18px;padding:0">
+          <li>Paste the updated <code>google-script/Code.gs</code> into your Apps Script project and save.</li>
+          <li>Project Settings (gear icon) → Script properties → Add script property: name <code>ADMIN_PASSWORD</code>, value: a long password only you know.</li>
+          <li>Deploy → Manage deployments → pencil icon → Version: “New version” → Deploy. The web address stays the same.</li>
+        </ol>
+      </details>
+    </div>
+    <div id="iss-main" hidden>
+      <div class="toolbar">
+        <button type="button" id="iss-new">+ New issue</button>
+        <button type="button" class="secondary small" id="iss-reload">Reload issues</button>
+        <button type="button" class="secondary small" id="iss-lockbtn">Lock</button>
+      </div>
+      <div id="iss-list"></div>
+      <div class="iss-form" id="iss-form" hidden>
+        <h3 id="iss-form-title">New issue</h3>
+        <div class="row">
+          <label>Title <input id="iss-title" maxlength="120"></label>
+          <label>Month <input id="iss-month" type="month"></label>
+          <label>Code
+            <span class="coderow"><input id="iss-code" class="code" maxlength="64" autocomplete="off" spellcheck="false" style="text-transform:uppercase"><button type="button" class="secondary small" id="iss-gen">New code</button></span>
+          </label>
+        </div>
+        <p class="warn" id="iss-code-warn" hidden></p>
+        <h3 style="margin-top:6px">Pages</h3>
+        <label class="drop" id="iss-drop">Drop all page images here, or click to choose them.<br><span class="muted">They are put in order by file name (01, 02, 03…). Drag a page or use the arrows to move it.</span>
+          <input id="iss-files" type="file" accept="image/*" multiple hidden>
+        </label>
+        <label class="check"><input type="checkbox" id="iss-shrink"> <span>Shrink big pages to max 2400 px. <strong>Off by default: your original files are uploaded untouched.</strong></span></label>
+        <p class="warn" id="iss-count" hidden></p>
+        <div class="pages" id="iss-pages"></div>
+        <div class="toolbar">
+          <button type="button" class="secondary" id="iss-preview">Preview</button>
+          <button type="button" class="secondary" id="iss-preview-print">Preview print</button>
+          <button type="button" id="iss-publish">Publish issue</button>
+          <button type="button" class="secondary small" id="iss-cancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+    <p id="iss-status" class="muted" role="status" aria-live="polite"></p>
+  </section>
 </main>
+
+<dialog id="iss-dlg" aria-label="Issue preview">
+  <div class="dlg-top"><strong id="iss-dlg-title">Preview</strong><button type="button" class="secondary small" id="iss-dlg-close">Close preview</button></div>
+  <iframe id="iss-frame" title="Issue preview"></iframe>
+</dialog>
 
 <div class="bar" id="bar" hidden>
   <p id="status" role="status" aria-live="polite">Ready.</p>
@@ -849,6 +930,356 @@
       $('#owner').value = cfg.owner; $('#repo').value = cfg.repo; $('#branch').value = cfg.branch; $('#token').value = cfg.token;
       load().catch((e) => { $('#bar').hidden = false; status(friendly(e)); });
     }
+  } catch (e) {}
+})();
+</script>
+<script>
+// ---------- Zine issues: talks to the Google Apps Script (Issues tab + Drive), not to GitHub ----------
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const PASS_KEY = 'backpocket-admin-issues-pass';
+  const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  let scriptUrl = '';
+  let password = '';
+  let issues = [];
+  let ed = null;          // issue being edited: {row, oldCode, folderId, pages:[{id?, name, file?, preview}], removed:[]}
+  let codeTouched = false;
+  let busy = false;
+  let dragFrom = -1;
+
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const say = (m) => { $('#iss-status').textContent = m; };
+  const norm = (c) => String(c || '').trim().toUpperCase().replace(/\s+/g, '');
+  const thumb = (p) => p.preview || 'https://drive.google.com/thumbnail?id=' + p.id + '&sz=w400';
+  const monthLabel = (m) => {
+    const x = /^(\d{4})-(\d{2})$/.exec(m || '');
+    return x ? new Date(Number(x[1]), Number(x[2]) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : (m || '');
+  };
+  window.addEventListener('beforeunload', (e) => { if (ed && ed.dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+  async function getScriptUrl() {
+    if (scriptUrl) return scriptUrl;
+    const res = await fetch('../read.html', { cache: 'no-cache' });
+    const m = /BP_SCRIPT_URL\s*=\s*'([^']+)'/.exec(await res.text());
+    if (!m) throw new Error('Could not find the Google Script address in read.html.');
+    return (scriptUrl = m[1]);
+  }
+
+  // text/plain keeps it a "simple" request, so Google's script answers without a CORS preflight
+  async function call(action, data = {}) {
+    let res;
+    try {
+      res = await fetch(await getScriptUrl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ ...data, action, password }) });
+    } catch (e) { throw new Error('Could not reach your Google Script. Check your internet connection.'); }
+    let j;
+    try { j = await res.json(); } catch (e) { throw new Error('Your Google Script gave an unexpected answer. Did you paste the new Code.gs and deploy a new version?'); }
+    if (!j.success) throw new Error(j.message || 'Something went wrong.');
+    return j;
+  }
+
+  // ---------- unlock & list ----------
+  async function openIssues() {
+    password = $('#iss-pass').value;
+    if (!password) { say('Type the admin password.'); return; }
+    say('Opening…');
+    try {
+      await loadList();
+      try {
+        if ($('#iss-remember').checked) localStorage.setItem(PASS_KEY, password); else localStorage.removeItem(PASS_KEY);
+      } catch (e) {}
+      $('#iss-lock').hidden = true;
+      $('#iss-main').hidden = false;
+      say('');
+    } catch (e) { say(e.message); }
+  }
+
+  async function loadList() {
+    const j = await call('adminList');
+    issues = j.issues || [];
+    renderList();
+  }
+
+  function renderList() {
+    const box = $('#iss-list');
+    box.textContent = '';
+    if (!issues.length) { box.appendChild(el('p', 'muted', 'No issues yet. Press “New issue” to add the first one.')); return; }
+    const t = el('table', 'iss-table');
+    const head = el('tr');
+    ['Title', 'Month', 'Code', ''].forEach((h) => head.appendChild(el('th', null, h)));
+    t.appendChild(head);
+    issues.forEach((it, i) => {
+      const tr = el('tr');
+      tr.appendChild(el('td', null, it.title + (i === issues.length - 1 ? '  (newest)' : '')));
+      tr.appendChild(el('td', null, monthLabel(it.month)));
+      const c = el('td'); c.appendChild(el('code', null, it.code)); tr.appendChild(c);
+      const tools = el('td');
+      const edit = el('button', 'secondary small', 'Edit'); edit.type = 'button';
+      edit.addEventListener('click', () => editIssue(it));
+      const del = el('button', 'secondary small', 'Delete'); del.type = 'button'; del.style.marginLeft = '6px';
+      del.addEventListener('click', () => deleteIssue(it));
+      tools.append(edit, del);
+      tr.appendChild(tools);
+      t.appendChild(tr);
+    });
+    box.appendChild(t);
+  }
+
+  // ---------- new / edit ----------
+  function makeCode(month) {
+    const x = /^(\d{4})-(\d{2})$/.exec(month || '');
+    const rnd = Array.from(crypto.getRandomValues(new Uint32Array(5)), (n) => CODE_CHARS[n % CODE_CHARS.length]).join('');
+    const code = (x ? MONTHS[Number(x[2]) - 1] + x[1].slice(2) : 'BP') + '-' + rnd;
+    return issues.some((i) => norm(i.code) === code) ? makeCode(month) : code;
+  }
+
+  function startForm(it) {
+    if (ed && ed.dirty && !confirm('Throw away the changes to the issue you are editing?')) return false;
+    ed = { row: it ? it.row : 0, oldCode: it ? it.code : '', oldMonth: it ? it.month : '', folderId: '', pages: [], removed: [], dirty: false };
+    $('#iss-form-title').textContent = it ? 'Edit “' + it.title + '”' : 'New issue';
+    $('#iss-title').value = it ? it.title : '';
+    const now = new Date();
+    $('#iss-month').value = it ? (/^\d{4}-\d{2}$/.test(it.month) ? it.month : '') : now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    $('#iss-code').value = it ? it.code : makeCode($('#iss-month').value);
+    codeTouched = !!it;
+    $('#iss-code-warn').hidden = true;
+    $('#iss-form').hidden = false;
+    renderPages();
+    $('#iss-form').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    return true;
+  }
+
+  async function editIssue(it) {
+    if (busy || !startForm(it)) return;
+    say('Loading pages…');
+    try {
+      const j = await call('adminPages', { row: it.row, oldCode: it.code });
+      ed.pages = (j.pages || []).map((p) => ({ id: p.id, name: p.name }));
+      renderPages();
+      say('');
+    } catch (e) { say('Could not load the pages: ' + e.message); }
+  }
+
+  async function deleteIssue(it) {
+    if (busy) return;
+    if (!confirm('Delete “' + it.title + '”?\n\nIts code ' + it.code + ' will stop working for readers. The page images stay in your Google Drive.')) return;
+    busy = true;
+    say('Deleting…');
+    try {
+      await call('adminDelete', { row: it.row, oldCode: it.code });
+      if (ed && ed.row === it.row) { ed = null; $('#iss-form').hidden = true; }
+      await loadList();
+      say('Deleted “' + it.title + '”.');
+    } catch (e) { say('Could not delete: ' + e.message); }
+    busy = false;
+  }
+
+  const touch = () => { if (ed) ed.dirty = true; };
+  $('#iss-title').addEventListener('input', touch);
+  $('#iss-month').addEventListener('input', () => { touch(); if (!codeTouched) $('#iss-code').value = makeCode($('#iss-month').value); });
+  $('#iss-code').addEventListener('input', () => { touch(); codeTouched = true; checkCode(); });
+  $('#iss-gen').addEventListener('click', () => { touch(); codeTouched = true; $('#iss-code').value = makeCode($('#iss-month').value); checkCode(); });
+
+  function checkCode() {
+    const c = norm($('#iss-code').value);
+    const w = $('#iss-code-warn');
+    let msg = '';
+    if (!/^[A-Z0-9-]{3,64}$/.test(c)) msg = 'Codes can use letters, numbers and dashes (3 to 64 characters).';
+    else if (issues.some((i) => norm(i.code) === c && i.row !== ed.row)) msg = 'Another issue already uses this code.';
+    else if (ed.row && c !== norm(ed.oldCode)) msg = 'Careful: readers who got the old code ' + ed.oldCode + ' will no longer be able to open this issue.';
+    w.textContent = msg;
+    w.hidden = !msg;
+  }
+
+  // ---------- pages ----------
+  const naturalSort = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+
+  function addFiles(list) {
+    if (!ed) return;
+    const files = [...list].filter((f) => /^image\//.test(f.type) || /\.(hei[cf]|jpe?g|png|gif|webp|avif)$/i.test(f.name));
+    if (!files.length) { say('Those files are not images.'); return; }
+    files.map((f) => ({ name: f.name, file: f, preview: URL.createObjectURL(f) })).sort(naturalSort).forEach((p) => ed.pages.push(p));
+    touch();
+    renderPages();
+    say('');
+  }
+
+  function move(from, to) {
+    if (to < 0 || to >= ed.pages.length || from === to) return;
+    const [p] = ed.pages.splice(from, 1);
+    ed.pages.splice(to, 0, p);
+    touch();
+    renderPages();
+  }
+
+  function coverLabel(i, n) {
+    const sheet = Math.floor(i / 8) + 1;
+    const more = n > 8 ? ' · sheet ' + sheet : '';
+    if (i % 8 === 0) return 'Front cover' + more;
+    if (i % 8 === 7) return 'Back cover' + more;
+    return '';
+  }
+
+  function renderPages() {
+    const box = $('#iss-pages');
+    box.textContent = '';
+    const n = ed ? ed.pages.length : 0;
+    const warn = $('#iss-count');
+    if (!n) { warn.textContent = 'No pages yet.'; warn.hidden = false; }
+    else if (n % 8) {
+      const full = Math.ceil(n / 8) * 8;
+      warn.textContent = '⚠ This issue has ' + n + ' page' + (n === 1 ? '' : 's') + '. The foldable print layout uses 8 pages per A4 sheet, so ' + (full - n) + ' blank panel' + (full - n === 1 ? '' : 's') + ' will be added when printing. Add ' + (full - n) + ' more page' + (full - n === 1 ? '' : 's') + ' for exactly ' + full + '.';
+      warn.hidden = false;
+    } else warn.hidden = true;
+    if (!ed) return;
+    ed.pages.forEach((p, i) => {
+      const card = el('div', 'pg');
+      const label = coverLabel(i, n);
+      if (label) card.classList.add('cover');
+      card.draggable = true;
+      const head = el('div', 'pg-head');
+      head.appendChild(el('span', null, String(i + 1)));
+      if (label) head.appendChild(el('span', 'badge', label));
+      const img = el('img'); img.src = thumb(p); img.alt = 'Page ' + (i + 1); img.loading = 'lazy';
+      const name = el('div', 'pg-name', p.name + (p.file ? ' (new)' : '')); name.title = p.name;
+      const tools = el('div', 'pg-tools');
+      const mk = (t, aria, fn, off) => { const b = el('button', 'secondary small', t); b.type = 'button'; b.setAttribute('aria-label', aria); b.disabled = !!off; b.addEventListener('click', fn); return b; };
+      tools.append(
+        mk('←', 'Move page ' + (i + 1) + ' earlier', () => move(i, i - 1), i === 0),
+        mk('→', 'Move page ' + (i + 1) + ' later', () => move(i, i + 1), i === n - 1),
+        mk('✕', 'Remove page ' + (i + 1), () => {
+          const [gone] = ed.pages.splice(i, 1);
+          if (gone.id && !gone.file) ed.removed.push(gone.id);
+          touch(); renderPages();
+        })
+      );
+      card.addEventListener('dragstart', (e) => { dragFrom = i; card.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); });
+      card.addEventListener('dragend', () => { dragFrom = -1; card.classList.remove('dragging'); });
+      card.addEventListener('dragover', (e) => { if (dragFrom < 0) return; e.preventDefault(); card.classList.add('target'); });
+      card.addEventListener('dragleave', () => card.classList.remove('target'));
+      card.addEventListener('drop', (e) => { if (dragFrom < 0) return; e.preventDefault(); e.stopPropagation(); const from = dragFrom; dragFrom = -1; move(from, i); });
+      card.append(head, img, name, tools);
+      box.appendChild(card);
+    });
+  }
+
+  // the dragged card is redrawn after a move, so the drag is also ended here
+  document.addEventListener('dragend', () => { dragFrom = -1; document.querySelectorAll('.pg.target').forEach((c) => c.classList.remove('target')); });
+  const drop = $('#iss-drop');
+  ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { if (dragFrom >= 0) return; e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, () => drop.classList.remove('over')));
+  // files dropped on the box, or next to it on the page grid, are added (instead of the browser opening them)
+  $('#iss-form').addEventListener('dragover', (e) => { if (dragFrom < 0 && e.dataTransfer.types.includes('Files')) e.preventDefault(); });
+  $('#iss-form').addEventListener('drop', (e) => { if (dragFrom < 0 && e.dataTransfer.files.length) { e.preventDefault(); addFiles(e.dataTransfer.files); } });
+  $('#iss-files').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
+
+  // ---------- preview ----------
+  async function preview(mode) {
+    if (!ed || !ed.pages.length) { say('Add some pages first.'); return; }
+    const dlg = $('#iss-dlg');
+    const frame = $('#iss-frame');
+    $('#iss-dlg-title').textContent = mode === 'print' ? 'Print preview: A4 landscape, fold and cut (not saved yet)' : 'Reader preview (not saved yet)';
+    dlg.showModal();
+    await new Promise((r) => { frame.onload = r; frame.src = '../read.html?preview=' + Date.now(); });
+    const w = frame.contentWindow;
+    if (!w.bpPreview) { say('The reader page is too old for previews. Publish the site first.'); return; }
+    w.bpPreview($('#iss-title').value.trim() || 'Untitled issue', ed.pages.map((p) => p.preview || p.id), mode);
+  }
+  $('#iss-preview').addEventListener('click', () => preview('read'));
+  $('#iss-preview-print').addEventListener('click', () => preview('print'));
+  $('#iss-dlg-close').addEventListener('click', () => $('#iss-dlg').close());
+  $('#iss-dlg').addEventListener('close', () => { if (!$('#iss-dlg').open) $('#iss-frame').src = 'about:blank'; });
+
+  // ---------- publish ----------
+  // Same rule as the rest of the admin: the original file is sent untouched,
+  // unless "shrink" is ticked (HEIC photos are always turned into JPG, browsers can't show HEIC).
+  async function reencode(file, max, type, quality) {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const x = c.getContext('2d');
+    if (type === 'image/jpeg') { x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h); }
+    x.drawImage(bmp, 0, 0, w, h);
+    return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not convert image'))), type, quality));
+  }
+  async function prepare(p) {
+    const f = p.file;
+    const isHeic = /hei[cf]/i.test(f.type) || /\.hei[cf]$/i.test(f.name);
+    const ext = ((f.name.match(/\.([a-z0-9]+)$/i) || [])[1] || '').toLowerCase();
+    if (isHeic) return { blob: await reencode(f, Infinity, 'image/jpeg', 0.95), name: f.name.replace(/\.[^.]+$/, '') + '.jpg' };
+    if ($('#iss-shrink').checked && ['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
+      const png = ext === 'png';
+      return { blob: await reencode(f, 2400, png ? 'image/png' : 'image/jpeg', 0.9), name: png ? f.name : f.name.replace(/\.[^.]+$/, '') + '.jpg' };
+    }
+    return { blob: f, name: f.name };
+  }
+  const readB64 = (blob) => new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1]);
+    r.onerror = () => reject(new Error('Could not read a page image'));
+    r.readAsDataURL(blob);
+  });
+
+  async function publish() {
+    if (!ed || busy) return;
+    const title = $('#iss-title').value.trim();
+    const code = norm($('#iss-code').value);
+    const month = $('#iss-month').value || ed.oldMonth || '';
+    checkCode();
+    if (!title) { say('Give the issue a title.'); $('#iss-title').focus(); return; }
+    if (!$('#iss-code-warn').hidden && !/^Careful/.test($('#iss-code-warn').textContent)) { say($('#iss-code-warn').textContent); return; }
+    if (!ed.pages.length) { say('Add the page images first.'); return; }
+    if (ed.row && code !== norm(ed.oldCode) && !confirm('Change the code from ' + ed.oldCode + ' to ' + code + '?\n\nReaders with the old code will no longer be able to open this issue.')) return;
+    if (ed.pages.length % 8 && !confirm('This issue has ' + ed.pages.length + ' pages, not 8 (or 16, 24…). The print layout will get blank panels. Publish anyway?')) return;
+    busy = true;
+    $('#iss-publish').disabled = true;
+    try {
+      say('Getting the Drive folder ready…');
+      if (!ed.folderId) ed.folderId = (await call('adminFolder', { row: ed.row, oldCode: ed.oldCode, title })).folderId;
+      const fresh = ed.pages.filter((p) => p.file && !p.id);
+      for (let k = 0; k < fresh.length; k++) {
+        const p = fresh[k];
+        say('Uploading page ' + (k + 1) + ' of ' + fresh.length + ' (' + p.name + ')…');
+        const ready = await prepare(p);
+        const b64 = await readB64(ready.blob);
+        p.id = (await call('adminUpload', { folderId: ed.folderId, name: ready.name, mime: ready.blob.type || 'image/jpeg', b64 })).id;
+      }
+      say('Saving the issue…');
+      await call('adminSave', { row: ed.row, oldCode: ed.oldCode, title, month, code, folderId: ed.folderId, pages: ed.pages.map((p) => p.id), removed: ed.removed });
+      ed.dirty = false;
+      ed = null;
+      $('#iss-form').hidden = true;
+      await loadList();
+      say('Published “' + title + '”. Readers can open it with code ' + code + ' right away.');
+    } catch (e) {
+      say('Could not publish: ' + e.message + ' Nothing is lost: press Publish again to retry.');
+    } finally {
+      busy = false;
+      $('#iss-publish').disabled = false;
+    }
+  }
+
+  $('#iss-new').addEventListener('click', () => { if (!busy) startForm(null); });
+  $('#iss-cancel').addEventListener('click', () => {
+    if (ed && ed.dirty && !confirm('Throw away the changes to this issue?')) return;
+    ed = null; $('#iss-form').hidden = true;
+  });
+  $('#iss-publish').addEventListener('click', publish);
+  $('#iss-reload').addEventListener('click', async () => { say('Reloading…'); try { await loadList(); say(''); } catch (e) { say(e.message); } });
+  $('#iss-lockbtn').addEventListener('click', () => {
+    if (ed && ed.dirty && !confirm('Throw away the changes to this issue?')) return;
+    password = ''; ed = null; issues = [];
+    try { localStorage.removeItem(PASS_KEY); } catch (e) {}
+    $('#iss-pass').value = ''; $('#iss-form').hidden = true; $('#iss-main').hidden = true; $('#iss-lock').hidden = false;
+  });
+  $('#iss-open').addEventListener('click', openIssues);
+  $('#iss-pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') openIssues(); });
+
+  try {
+    const saved = localStorage.getItem(PASS_KEY);
+    if (saved) { $('#iss-pass').value = saved; $('#iss-remember').checked = true; openIssues(); }
   } catch (e) {}
 })();
 </script>

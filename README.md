@@ -22,4 +22,14 @@ Static website (plain HTML) with a small admin page for editing text and uploadi
 2. Open `https://<username>.github.io/<repo>/admin/`, paste the token, press Connect.
 3. Edit text, add photos, press Publish. The site updates in about a minute.
 
+## Zine issues (admin page → "Zine issues")
+Issues and their codes live in the Google Sheet (Issues tab) and the pages in Google Drive, not in this
+public repo, so codes stay private. The admin page reaches them through the Google Apps Script
+(kept locally in `google-script/Code.gs`, not published). One-time setup:
+1. Paste `google-script/Code.gs` into the Apps Script project and save.
+2. Project Settings → Script properties → add `ADMIN_PASSWORD` with a long password.
+3. Deploy → Manage deployments → edit → Version: "New version" → Deploy (the address stays the same).
+
+Then open /admin/, type the password under "Zine issues", and add or edit issues there.
+
 The token is stored only in your browser. Anyone can open /admin/, but nobody can save without the token.
