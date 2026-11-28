@@ -6,9 +6,10 @@
 <meta content="#f4eddf" name="theme-color"/>
 <meta content="Backpocket is a free zine made by independent artists. Get your copy by email or send in your own work to be published." name="description"/>
 <script>
-    // The zine reader now lives on read.html: old links (…?code=ABC#read or …#read) go there
+    // The zine reader and artist form have their own pages: old links (…?code=ABC#read, …#read, …#artists) go there
     (function () {
       if (/[?&]code=/.test(location.search) || location.hash === '#read') location.replace('read.html' + location.search);
+      else if (location.hash === '#artists') location.replace('artists.html');
     })();
   </script>
 <script>
@@ -175,7 +176,7 @@
 <header>
 <a aria-label="Backpocket home" class="brand" data-admin-key="brand" href="#home">backpocket.</a>
 <nav aria-label="Main navigation">
-<a data-admin-key="nav-what" href="#what">What is it</a><a data-admin-key="nav-copy" href="#signup">Get your copy</a><a data-admin-key="nav-read" href="read.html">Read the zine</a><a data-admin-key="nav-artists" href="#artists">Be in the zine</a>
+<a data-admin-key="nav-what" href="#what">What is it</a><a data-admin-key="nav-copy" href="#signup">Get your copy</a><a data-admin-key="nav-read" href="read.html">Read the zine</a><a data-admin-key="nav-artists" href="artists.html">Be in the zine</a>
 </nav>
 </header>
 <main id="home" tabindex="-1">
@@ -185,7 +186,7 @@
 <div class="eyebrow" data-admin-key="hero-eyebrow">Free · monthly · made by artists</div>
 <h1 id="hero-title"><x-t data-admin-key="hero-name">Backpocket</x-t> <span data-admin-key="hero-tag">a free zine.</span></h1>
 <p class="intro" data-admin-key="hero-intro">Small collages, drawings and words from independent artists, sent to your inbox every month. Free to read, self-published with love.</p>
-<div class="actions"><a class="button" data-admin-key="hero-btn-copy" href="#signup">Get your free copy</a><a class="button alt" data-admin-key="hero-btn-artists" href="#artists">Get published</a></div>
+<div class="actions"><a class="button" data-admin-key="hero-btn-copy" href="#signup">Get your free copy</a><a class="button alt" data-admin-key="hero-btn-artists" href="artists.html">Get published</a></div>
 </div>
 <div aria-label="Abstract collage illustration in the colors of the Backpocket cover" class="artboard" id="hero-art" role="img">
 <div class="sun"></div><div class="scribble"><x-t data-admin-key="cover-scribble-1">cut, keep,</x-t><br/><x-t data-admin-key="cover-scribble-2">rearrange</x-t></div>
@@ -223,27 +224,6 @@
 <label class="check"><input name="consent" required="" type="checkbox"/><span data-admin-key="signup-consent">I agree that Backpocket may use my email address to send me the zine.</span></label>
 <input aria-hidden="true" autocomplete="off" class="hp" name="botcheck" tabindex="-1" type="checkbox"/>
 <button class="button" data-admin-key="signup-button" type="submit">Send me the zine</button>
-<p class="form-err" hidden="" role="alert"></p>
-</form>
-</div>
-</section>
-
-<section aria-labelledby="artists-title" id="artists">
-<div class="split">
-<div>
-<div class="eyebrow" data-admin-key="artists-eyebrow">For artists</div>
-<h2 id="artists-title" data-admin-key="artists-title">Want to be in the zine?</h2>
-<p class="lede" data-admin-key="artists-text">We publish work by independent artists. Tell us who you are and send a link to your work.</p>
-</div>
-<form class="form" data-kind="artist" id="artist-form">
-<label><span data-admin-key="artists-name-label">Your name or artist name</span><input autocomplete="name" name="name" required="" type="text"/></label>
-<label><span data-admin-key="artists-email-label">Your email</span><input autocomplete="email" name="email" required="" type="email"/></label>
-<label><span data-admin-key="artists-link-label">Link to your work (website or Instagram)</span><input name="link" placeholder="https://" required="" type="url"/></label>
-<label><span data-admin-key="artists-about-label">Tell us about your work</span><textarea name="about"></textarea></label>
-<label class="check"><input name="consent" required="" type="checkbox"/><span data-admin-key="artists-consent">I agree that Backpocket may contact me about my submission.</span></label>
-<input aria-hidden="true" autocomplete="off" class="hp" name="botcheck" tabindex="-1" type="checkbox"/>
-<button class="button" data-admin-key="artists-button" type="submit">Send my work</button>
-<p class="form-ok" data-admin-key="artists-success" hidden="" role="status">Thank you! We got your submission and will be in touch.</p>
 <p class="form-err" hidden="" role="alert"></p>
 </form>
 </div>
