@@ -6,6 +6,12 @@
 <meta content="#f4eddf" name="theme-color"/>
 <meta content="Backpocket is a free zine made by independent artists. Get your copy by email or send in your own work to be published." name="description"/>
 <script>
+    // The zine reader now lives on read.html: old links (…?code=ABC#read or …#read) go there
+    (function () {
+      if (/[?&]code=/.test(location.search) || location.hash === '#read') location.replace('read.html' + location.search);
+    })();
+  </script>
+<script>
     // bp-early: apply the saved look before the first paint and hide the page until the latest content is loaded
     (function () {
       var root = document.documentElement;
@@ -169,7 +175,7 @@
 <header>
 <a aria-label="Backpocket home" class="brand" data-admin-key="brand" href="#home">backpocket.</a>
 <nav aria-label="Main navigation">
-<a data-admin-key="nav-what" href="#what">What is it</a><a data-admin-key="nav-copy" href="#signup">Get your copy</a><a data-admin-key="nav-read" href="#read">Read the zine</a><a data-admin-key="nav-artists" href="#artists">Be in the zine</a>
+<a data-admin-key="nav-what" href="#what">What is it</a><a data-admin-key="nav-copy" href="#signup">Get your copy</a><a data-admin-key="nav-read" href="read.html">Read the zine</a><a data-admin-key="nav-artists" href="#artists">Be in the zine</a>
 </nav>
 </header>
 <main id="home" tabindex="-1">
@@ -219,33 +225,6 @@
 <button class="button" data-admin-key="signup-button" type="submit">Send me the zine</button>
 <p class="form-err" hidden="" role="alert"></p>
 </form>
-</div>
-</section>
-
-<section aria-labelledby="read-title" id="read">
-<div class="split" id="read-intro">
-<div>
-<div class="eyebrow" data-admin-key="read-eyebrow">For subscribers</div>
-<h2 id="read-title" data-admin-key="read-title">Read the zine.</h2>
-<p class="lede" data-admin-key="read-text">Every month subscribers get a code by email. Type it here to open that issue. Old codes keep working.</p>
-</div>
-<form class="form" id="code-form">
-<label><span data-admin-key="read-code-label">Your zine code</span><input autocapitalize="characters" autocomplete="off" class="code-input" maxlength="64" name="code" required="" spellcheck="false" type="text"/></label>
-<button class="button" data-admin-key="read-button" type="submit">Open the zine</button>
-<p class="form-err" hidden="" role="alert"></p>
-</form>
-</div>
-<div class="reader" hidden="" id="reader">
-<div class="reader-head"><h3 id="reader-title" tabindex="-1"></h3><button class="textbtn" data-admin-key="read-other" id="reader-other" type="button">Use another code</button></div>
-<div class="reader-stage" id="reader-stage">
-<img alt="" id="reader-img"/>
-<div aria-hidden="true" class="reader-zone prev" data-step="-1"></div><div aria-hidden="true" class="reader-zone next" data-step="1"></div>
-</div>
-<div class="reader-nav">
-<button class="button alt" data-admin-key="read-prev" id="reader-prev" type="button">← Back</button>
-<span aria-live="polite" class="reader-count" id="reader-count"></span>
-<button class="button" data-admin-key="read-next" id="reader-next" type="button">Next →</button>
-</div>
 </div>
 </section>
 
@@ -490,112 +469,6 @@
     })();
   </script>
   <script>
-    // Zine reader: checks a subscriber code with the Google Script, then shows the pages.
-    (() => {
-      const form = document.getElementById('code-form');
-      const intro = document.getElementById('read-intro');
-      const reader = document.getElementById('reader');
-      const stage = document.getElementById('reader-stage');
-      const img = document.getElementById('reader-img');
-      const title = document.getElementById('reader-title');
-      const count = document.getElementById('reader-count');
-      const prev = document.getElementById('reader-prev');
-      const next = document.getElementById('reader-next');
-      const err = form.querySelector('.form-err');
-      const btn = form.querySelector('button[type=submit]');
-      const input = form.elements.code;
-      let pages = [];
-      let at = 0;
-
-      // Drive image links: the thumbnail address first, the other one if that fails
-      const pageUrl = (id, backup) => backup
-        ? 'https://lh3.googleusercontent.com/d/' + id + '=w2000'
-        : 'https://drive.google.com/thumbnail?id=' + id + '&sz=w2000';
-
-      img.addEventListener('load', () => stage.classList.remove('loading'));
-      img.addEventListener('error', () => {
-        if (img.dataset.backup) { stage.classList.remove('loading'); return; }
-        img.dataset.backup = '1';
-        img.src = pageUrl(pages[at], true);
-      });
-
-      const show = (i) => {
-        if (!pages.length) return;
-        at = Math.max(0, Math.min(pages.length - 1, i));
-        delete img.dataset.backup;
-        stage.classList.add('loading');
-        img.src = pageUrl(pages[at]);
-        img.alt = 'Page ' + (at + 1) + ' of ' + pages.length;
-        count.textContent = (at + 1) + ' / ' + pages.length;
-        prev.disabled = at === 0;
-        next.disabled = at === pages.length - 1;
-        [at + 1, at + 2].forEach((j) => { if (pages[j]) new Image().src = pageUrl(pages[j]); });
-      };
-
-      const fail = (msg) => { err.textContent = msg; err.hidden = false; };
-
-      const open = async (code) => {
-        code = String(code || '').trim();
-        if (!code) return;
-        err.hidden = true;
-        btn.disabled = true;
-        try {
-          const res = await fetch(window.BP_SCRIPT_URL + '?action=issue&code=' + encodeURIComponent(code));
-          const j = await res.json();
-          if (!j.success) { fail(j.message || 'That code doesn’t match an issue.'); return; }
-          const list = (j.issue && Array.isArray(j.issue.pages) ? j.issue.pages : []).filter((id) => /^[\w-]{10,}$/.test(String(id)));
-          if (!list.length) { fail('This issue isn’t ready yet. Please try again later.'); return; }
-          pages = list;
-          title.textContent = String(j.issue.title || '');
-          intro.hidden = true;
-          reader.hidden = false;
-          show(0);
-          title.focus({ preventScroll: true });
-          reader.scrollIntoView({ block: 'start' });
-          try { localStorage.setItem('bp-code', code); } catch (e) {}
-        } catch (x) {
-          fail('Could not reach the zine right now. Please try again in a moment.');
-        } finally { btn.disabled = false; }
-      };
-
-      form.addEventListener('submit', (e) => { e.preventDefault(); open(input.value); });
-      prev.addEventListener('click', () => show(at - 1));
-      next.addEventListener('click', () => show(at + 1));
-      stage.querySelectorAll('.reader-zone').forEach((z) => z.addEventListener('click', () => show(at + Number(z.dataset.step))));
-      document.getElementById('reader-other').addEventListener('click', () => {
-        reader.hidden = true;
-        intro.hidden = false;
-        input.value = '';
-        input.focus();
-      });
-      document.addEventListener('keydown', (e) => {
-        if (reader.hidden || document.querySelector('dialog[open]')) return;
-        if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
-        if (e.key === 'ArrowLeft') show(at - 1);
-        if (e.key === 'ArrowRight') show(at + 1);
-      });
-      let touchX = null;
-      stage.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
-      stage.addEventListener('touchend', (e) => {
-        if (touchX === null) return;
-        const dx = e.changedTouches[0].clientX - touchX;
-        touchX = null;
-        if (Math.abs(dx) > 40) show(at + (dx < 0 ? 1 : -1));
-      });
-
-      // A link from the email (…?code=ABC#read) opens the issue straight away
-      const params = new URLSearchParams(location.search);
-      const fromLink = params.get('code');
-      if (fromLink) {
-        input.value = fromLink;
-        history.replaceState(null, '', location.pathname + '#read');
-        open(fromLink);
-      } else {
-        try { input.value = localStorage.getItem('bp-code') || ''; } catch (e) {}
-      }
-    })();
-  </script>
-  <script>
     // Loads content.json (written by the admin page) and applies it over the built-in copy.
     (() => {
       const COLOR_VARS = ['paper', 'ink', 'muted', 'tomato', 'blue', 'yellow'];
@@ -607,7 +480,13 @@
       const OLD_DESC = 'Backpocket is an independent artist-made monthly pocket-gallery zine. Explore the first issue and its planned mail subscription.';
       const clean = (n) => String(n || '').replace(/[^\w \-]/g, '').trim();
       const themeCache = { colors: {}, fontVars: {}, links: [], css: [], sizes: {} };
-      const reveal = () => document.documentElement.classList.remove('bp-loading');
+      const reveal = () => {
+        document.documentElement.classList.remove('bp-loading');
+        // coming from read.html (e.g. ./#signup): jump to that section once the page is ready
+        let target = null;
+        try { target = location.hash.length > 1 && document.querySelector(location.hash); } catch (e) {}
+        if (target) target.scrollIntoView({ behavior: 'instant', block: 'start' });
+      };
       const applyFonts = (fonts) => {
         document.querySelectorAll('[data-bp-font]').forEach((n) => n.remove());
         ['--serif', '--sans'].forEach((v) => document.documentElement.style.removeProperty(v));
