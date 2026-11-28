@@ -6,6 +6,7 @@ Static website (plain HTML) with a small admin page for editing text and uploadi
 - `index.html` – the public site
 - `read.html` – the subscriber zine reader (code box + page viewer)
 - `artists.html` – the artist submission form
+- `signup.html` – the "Get your copy" email signup
 - `content.json` – all editable text + photo list (written by the admin page)
 - `images/` – uploaded photos
 - `admin/index.html` – the admin page (`yoursite/admin/`)
