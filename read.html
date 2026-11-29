@@ -167,6 +167,27 @@
     .reader-nav-end { display: flex; align-items: center; gap: 12px; margin-left: auto; }
     .print-hint { margin: 10px 0 0; color: var(--muted); opacity: .75; font-size: calc(.75rem * var(--fs, 1) * var(--bs, 1)); text-align: right; }
     #print-zine { display: none; }
+    /* How to fold your zine */
+    .fold-guide { margin-top: 56px; padding-top: 40px; border-top: 1px solid var(--line); }
+    .fold-guide h3 { margin: 10px 0 12px; font: 700 calc(clamp(1.8rem, 4vw, 3rem) * var(--fs, 1) * var(--hs, 1))/1 var(--serif); letter-spacing: -.05em; }
+    .fold-guide .lede { max-width: 560px; }
+    .fold-steps { counter-reset: fold; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 22px; margin: 30px 0 0; padding: 0; list-style: none; }
+    .fold-steps li { counter-increment: fold; display: grid; grid-template-rows: auto 1fr; gap: 12px; padding: 16px 18px 20px; background: color-mix(in srgb, var(--paper) 50%, white); border: 1px solid var(--ink); box-shadow: 8px 10px 0 color-mix(in srgb, var(--ink) 15%, transparent); }
+    .fold-steps svg { display: block; width: 100%; height: auto; max-height: 150px; }
+    .fold-steps p { position: relative; margin: 0; padding-left: 38px; font: calc(1rem * var(--fs, 1) * var(--bs, 1))/1.5 var(--serif); }
+    .fold-steps p:before { content: counter(fold); position: absolute; left: 0; top: -4px; color: var(--tomato); font: 700 calc(1.9rem * var(--fs, 1) * var(--hs, 1))/1 var(--serif); letter-spacing: -.05em; }
+    .fg-paper { fill: color-mix(in srgb, var(--paper) 35%, white); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
+    .fg-ink { fill: color-mix(in srgb, var(--ink) 14%, transparent); }
+    .fg-crease { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 3; }
+    .fg-cut { fill: none; stroke: #d62828; stroke-width: 2.6; stroke-linecap: round; }
+    .fg-arrow { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; marker-end: url(#fg-head); }
+    .fg-head { fill: var(--ink); }
+    .fg-label { fill: var(--muted); font: 700 9px var(--sans); letter-spacing: .08em; }
+    @media (max-width: 700px) {
+      .fold-guide { margin-top: 44px; padding-top: 32px; }
+      .fold-steps { grid-template-columns: 1fr; gap: 18px; }
+      .fold-steps li { grid-template-columns: 110px 1fr; grid-template-rows: auto; align-items: center; gap: 14px; padding: 12px 14px; }
+    }
   </style>
   <style id="zine-print-css" media="not all">
     /* Mini zine print: only switched on (media="print") while the Print button is printing */
@@ -221,6 +242,42 @@
 <span class="reader-nav-end"><button class="button alt" data-admin-key="read-print" id="reader-print" type="button">Print</button><button class="button" data-admin-key="read-next" id="reader-next" type="button">Next →</button></span>
 </div>
 <p class="print-hint" data-admin-key="read-print-hint">Print on A4, fold and cut to make your own zine.</p>
+<div class="fold-guide" aria-labelledby="fold-title">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><marker id="fg-head" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path class="fg-head" d="M0 0 L10 5 L0 10 z"/></marker></defs></svg>
+<div class="eyebrow">Make it yourself</div>
+<h3 id="fold-title">How to fold your zine</h3>
+<p class="lede">Printed the zine? Here's how to turn your sheet into a little booklet in 2 minutes. You only need scissors.</p>
+<ol class="fold-steps">
+<li>
+<svg viewBox="0 0 140 100" aria-hidden="true" focusable="false"><rect class="fg-paper" x="20" y="15" width="100" height="70"/><rect class="fg-ink" x="25" y="21" width="15" height="23"/><rect class="fg-ink" x="50" y="21" width="15" height="23"/><rect class="fg-ink" x="75" y="21" width="15" height="23"/><rect class="fg-ink" x="100" y="21" width="15" height="23"/><rect class="fg-ink" x="25" y="56" width="15" height="23"/><rect class="fg-ink" x="50" y="56" width="15" height="23"/><rect class="fg-ink" x="75" y="56" width="15" height="23"/><rect class="fg-ink" x="100" y="56" width="15" height="23"/><text class="fg-label" x="70" y="97" text-anchor="middle">A4 · LANDSCAPE</text></svg>
+<p>Print on one A4 sheet, landscape.</p>
+</li>
+<li>
+<svg viewBox="0 0 140 100" aria-hidden="true" focusable="false"><rect class="fg-paper" x="20" y="15" width="100" height="70"/><path class="fg-crease" d="M20 50 H120"/><path class="fg-arrow" d="M126 80 Q140 50 126 22"/></svg>
+<p>Fold in half the long way, unfold.</p>
+</li>
+<li>
+<svg viewBox="0 0 140 100" aria-hidden="true" focusable="false"><rect class="fg-paper" x="20" y="15" width="100" height="70"/><path class="fg-crease" d="M20 50 H120 M45 15 V85 M70 15 V85 M95 15 V85"/><path class="fg-arrow" d="M108 11 Q70 -1 32 11"/></svg>
+<p>Fold in half the short way, then each half in half again so the creases make 8 boxes. Unfold.</p>
+</li>
+<li>
+<svg viewBox="0 0 140 100" aria-hidden="true" focusable="false"><rect class="fg-paper" x="45" y="15" width="50" height="70"/><path class="fg-crease" d="M45 50 H95 M70 15 V85"/><path d="M45 15 V85" fill="none" stroke="var(--ink)" stroke-width="3"/><path class="fg-cut" d="M45 50 H70"/><g fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round"><circle cx="28" cy="44" r="3.5"/><circle cx="28" cy="56" r="3.5"/><path d="M31 46 L42 51 M31 54 L42 49"/></g><text class="fg-label" x="70" y="97" text-anchor="middle">STOP AT CENTER</text></svg>
+<p>Fold in half the short way. From the folded edge, cut along the middle crease only up to the center crease.</p>
+</li>
+<li>
+<svg viewBox="0 0 140 100" aria-hidden="true" focusable="false"><rect class="fg-paper" x="20" y="15" width="100" height="70"/><path class="fg-crease" d="M20 50 H45 M95 50 H120 M45 15 V85 M70 15 V85 M95 15 V85"/><path class="fg-cut" d="M45 50 H95"/><path class="fg-arrow" d="M126 80 Q140 50 126 22"/></svg>
+<p>Unfold, then fold in half the long way.</p>
+</li>
+<li>
+<svg viewBox="0 0 140 100" aria-hidden="true" focusable="false"><rect class="fg-paper" x="10" y="38" width="38" height="24"/><rect class="fg-paper" x="92" y="38" width="38" height="24"/><polygon class="fg-paper" points="48,38 70,24 92,38 92,62 70,76 48,62"/><polygon points="54,50 70,32 86,50 70,68" fill="var(--paper)" stroke="#d62828" stroke-width="2" stroke-linejoin="round"/><path class="fg-crease" d="M29 38 V62 M111 38 V62"/><path class="fg-arrow" d="M12 28 H38"/><path class="fg-arrow" d="M128 28 H102"/></svg>
+<p>Push both ends toward each other. The cut opens into a diamond; keep pushing until the pages form a plus.</p>
+</li>
+<li>
+<svg viewBox="0 0 140 100" aria-hidden="true" focusable="false"><polygon class="fg-paper" points="30,30 42,30 42,44 56,44 56,56 42,56 42,70 30,70 30,56 16,56 16,44 30,44"/><path class="fg-crease" d="M36 30 V70 M16 50 H56"/><path class="fg-arrow" d="M62 50 H80"/><rect class="fg-paper" x="93" y="25" width="32" height="52"/><rect class="fg-paper" x="89" y="21" width="32" height="52"/><circle cx="112" cy="33" r="6" fill="var(--yellow)"/><rect class="fg-ink" x="94" y="44" width="22" height="22"/><path d="M89 21 V73" fill="none" stroke="var(--ink)" stroke-width="3"/></svg>
+<p>Fold the pages around so the cover is outside. Done!</p>
+</li>
+</ol>
+</div>
 </div>
 </section>
 </main>
